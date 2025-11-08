@@ -1,0 +1,1 @@
+gcc -O2 -pthread rsa_factor.c -o rsa_factor -lm -lrt

@@ -1,1 +1,1 @@
-./rsa_factor -n 591026828771 -w 8 -q 32 -c 5000 > output.txt
+./rsa_factor -n 591026828771 -w 16 -q 1024 -c 5000 > output.txt

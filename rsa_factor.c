@@ -80,9 +80,7 @@ void *worker(void *arg) {
                 pthread_cond_broadcast(&qnot_full);
                 pthread_mutex_lock(&chunk_counter_lock);
                 chunk_counter++;
-                if( chunk_counter == total_chunks ) {
-                    pthread_cond_signal(&finshed_cond);
-                }
+                pthread_cond_signal(&finshed_cond);
                 pthread_mutex_unlock(&chunk_counter_lock);
                 return NULL;
             }
@@ -139,7 +137,7 @@ int main(int argc, char *argv[]) {
 
     // Wake workers to exit when done
     pthread_mutex_lock(&chunk_counter_lock);
-    while( chunk_counter < total_chunks ) {
+    while( chunk_counter < total_chunks && !found ) {
         pthread_cond_wait(&finshed_cond, &chunk_counter_lock);
     }
     pthread_mutex_unlock(&chunk_counter_lock);
@@ -150,10 +148,14 @@ int main(int argc, char *argv[]) {
     for (int i = 0; i < workers; i++)
         pthread_join(t[i], NULL);
 
+    free(queue);
+    free(t);
     // record wall clock time
     clock_gettime(CLOCK_MONOTONIC, &finish);
     double time_spent = (finish.tv_sec - begin.tv_sec);
     time_spent += (finish.tv_nsec - begin.tv_nsec) / 1000000000.0;
+
+    // write to stdout (log file)
     printf("Time taken: %f seconds\n", time_spent);
 
     if (factor != 0)
@@ -161,7 +163,20 @@ int main(int argc, char *argv[]) {
     else
         printf("No factor found in range.\n");
 
-    free(queue);
-    free(t);
+    // Write output to file
+    FILE *fp = fopen("output.txt", "w");
+    if (fp != NULL) {
+        if (factor != 0) {
+            fprintf(fp, "Found factor: p=%lu, q=%lu\n", factor, n / factor);
+        }
+        else {
+            fprintf(fp, "No factor found in range.\n");
+        }
+        fprintf(fp, "Tried Candidates: %d...%lu\n", 2, limit); 
+        fprintf(fp, "chunks processed: %lu\n", chunk_counter);
+        fprintf(fp, "Time taken: %f seconds\n", time_spent);
+        fclose(fp);
+    }
+
     return 0;
 }

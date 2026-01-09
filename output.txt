@@ -1,4 +1,102 @@
+./rsa_factor -n 120002450011 -w 8 -q 1024 -c 4096 > log.txt
+
 Found factor: p=150001, q=800011
+Both factors are prime.
 Tried Candidates: 2...346413
-chunks processed: 54
-Time taken: 0.728181 seconds
+chunks processed: 47
+Time taken: 0.001581 seconds
+
+Found factor: p=150001, q=800011
+Both factors are prime.
+Tried Candidates: 2...346413
+chunks processed: 42
+Time taken: 0.001909 seconds
+
+Found factor: p=150001, q=800011
+Both factors are prime.
+Tried Candidates: 2...346413
+chunks processed: 40
+Time taken: 0.002469 seconds
+
+./rsa_factor -n 120002450011 -w 16 -q 1024 -c 4096 > log.txt
+
+Found factor: p=150001, q=800011
+Both factors are prime.
+Tried Candidates: 2...346413
+chunks processed: 47
+Time taken: 0.003737 seconds
+
+Found factor: p=150001, q=800011
+Both factors are prime.
+Tried Candidates: 2...346413
+chunks processed: 38
+Time taken: 0.002979 seconds
+
+Found factor: p=150001, q=800011
+Both factors are prime.
+Tried Candidates: 2...346413
+chunks processed: 49
+Time taken: 0.003696 seconds
+
+./rsa_factor -n 5915582777 -w 16 -q 1024 -c 4096 > log.txt
+
+Found factor: p=13, q=455044829
+not both factors are prime.
+Tried Candidates: 2...76912
+chunks processed: 2
+Time taken: 0.002121 seconds
+
+Found factor: p=13, q=455044829
+not both factors are prime.
+Tried Candidates: 2...76912
+chunks processed: 4
+Time taken: 0.001972 seconds
+
+Found factor: p=99929, q=99991
+Both factors are prime.
+Tried Candidates: 2...99959
+chunks processed: 25
+Time taken: 0.002939 seconds
+
+./rsa_factor -n 9992000640 -w 16 -q 1024 -c 4096 > log.txt
+
+Found factor: p=2, q=4996000320
+not both factors are prime.
+Tried Candidates: 2...99959
+chunks processed: 2
+Time taken: 0.001480 seconds
+
+Found factor: p=13, q=17
+Both factors are prime.
+Tried Candidates: 2...14
+chunks processed: 3
+Time taken: 0.000802 seconds
+
+Found factor: p=13, q=17
+Both factors are prime.
+Tried Candidates: 2...14
+chunks processed: 3
+Time taken: 0.000759 seconds
+
+Found factor: p=2, q=50
+not both factors are prime.
+Tried Candidates: 2...10
+chunks processed: 2
+Time taken: 0.000645 seconds
+
+Found factor: p=9, q=114074074
+not both factors are prime.
+Tried Candidates: 2...32041
+chunks processed: 3
+Time taken: 0.000750 seconds
+
+Found factor: p=1000003, q=1000033
+Both factors are prime.
+Tried Candidates: 2...1000017
+chunks processed: 201
+Time taken: 0.003966 seconds
+Found factor: p=1000003, q=1000033
+Both factors are prime.
+Tried Candidates: 2...1000017
+chunks processed: 201
+Time taken: 0.003875 seconds

@@ -1,1 +1,1 @@
-./rsa_factor -n 120002450011 -w 16 -q 1024 -c 5000 > log.txt
+./rsa_factor -n 1000036000099 -w 1 -q 40 -c 5000 > log.txt

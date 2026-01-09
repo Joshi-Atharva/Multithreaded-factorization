@@ -1,3 +1,8 @@
+
+
+**Points to ponder upon**:
+1. the `enqueue()` calls are made by the main thread itself. This poses a serious security risk. If the buffer becomes full before all enqueue() calls are made, and the consumer (worker) threads failed to get created, then the program will stall as the main thread itelf keeps waiting for the `not_full` condition variable to be signaled. This can be avoided if separate producer thread is made, and the main thread acts either as a coordinator, or creates a separate coordinator thread, this way, some conditions can be checked (like successful creation of workers, timer limit for full buffer, etc. ) and the program can exit in a graceful way. 
+
 **c-style pseudocode**
 ```c
 

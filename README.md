@@ -23,7 +23,6 @@ arguments:
 
 3. Queue operations:
 
-
 ![](./images/queue_ops.png)
 
 

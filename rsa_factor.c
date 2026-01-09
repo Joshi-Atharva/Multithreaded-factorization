@@ -4,6 +4,7 @@
 #include <pthread.h>
 #include <math.h>
 #include <stdbool.h>
+#include <stdatomic.h>
 #include <time.h>
 #include <string.h>
 typedef struct {
@@ -29,25 +30,25 @@ uint64_t total_chunks = 0;
 /*************** Queue Operations ***************/
 void enqueue(chunk_t c) {
     pthread_mutex_lock(&qlock);
-    while (qsize == qcap && !found)
+    while (qsize == qcap && !(bool)atomic_load(&found))
         pthread_cond_wait(&qnot_full, &qlock);
 
-    if (found) { pthread_mutex_unlock(&qlock); return; }
+    if ((bool)atomic_load(&found)) { pthread_mutex_unlock(&qlock); return; }
 
     queue[qtail].start = c.start; queue[qtail].end = c.end;
     qtail = (qtail + 1) % qcap;
     qsize++;
-    printf("Enqueued chunk: [%lu, %lu], queue size: %d\n", c.start, c.end, qsize); // debug print
+    // printf("Enqueued chunk: [%lu, %lu], queue size: %d\n", c.start, c.end, qsize); // debug print
     pthread_cond_signal(&qnot_empty);
     pthread_mutex_unlock(&qlock);
 }
 
 bool dequeue(chunk_t *out) {
     pthread_mutex_lock(&qlock);
-    while (qsize == 0 && !found)
+    while (qsize == 0 && !(bool)atomic_load(&found))
         pthread_cond_wait(&qnot_empty, &qlock);
 
-    if (found && qsize == 0) {
+    if ((bool)atomic_load(&found) && qsize == 0) {
         pthread_mutex_unlock(&qlock);
         return false;
     }
@@ -63,21 +64,21 @@ bool dequeue(chunk_t *out) {
 
 /*************** Worker Thread ***************/
 void *worker(void *arg) {
-    printf("Thread %lu started\n", pthread_self()); // debug print
-    while (!found) {
-        printf("Thread %lu waiting for chunk\n", pthread_self()); // debug print
+    // printf("Thread %lu started\n", pthread_self()); // debug print
+    while (!(bool)atomic_load(&found)) {
+        // printf("Thread %lu waiting for chunk\n", pthread_self()); // debug print
         chunk_t c;
         if (!dequeue(&c)) break; // queue empty & found set
 
-        printf("Thread %lu processing chunk: [%lu, %lu], found = %d\n", pthread_self(), c.start, c.end, found); // debug print
+        // printf("Thread %lu processing chunk: [%lu, %lu], found = %d\n", pthread_self(), c.start, c.end, found); // debug print
         
-        for (uint64_t x = c.start; x <= c.end && !found; x++) {
-            printf("Thread %lu checking %lu\n", pthread_self(), x); // debug print
+        for (uint64_t x = c.start; x <= c.end && !(bool)atomic_load(&found); x++) {
+            // printf("Thread %lu checking %lu\n", pthread_self(), x); // debug print
             if (n % x == 0) {
                 factor = x;
                 found = true;
-                pthread_cond_broadcast(&qnot_empty);
-                pthread_cond_broadcast(&qnot_full);
+                // pthread_cond_broadcast(&qnot_empty);
+                // pthread_cond_broadcast(&qnot_full);
                 pthread_mutex_lock(&chunk_counter_lock);
                 chunk_counter++;
                 pthread_cond_signal(&finshed_cond);
@@ -96,6 +97,13 @@ void *worker(void *arg) {
     return NULL;
 }
 
+bool isPrime(uint64_t num) {
+    if (num < 2) return false;
+    for (uint64_t i = 2; i <= sqrt(num); i++) {
+        if (num % i == 0) return false;
+    }
+    return true;
+}
 /*************** Main ***************/
 int main(int argc, char *argv[]) {
     if (argc < 9) {
@@ -135,13 +143,13 @@ int main(int argc, char *argv[]) {
         start = end + 1;
     }
 
-    // Wake workers to exit when done
+
     pthread_mutex_lock(&chunk_counter_lock);
-    while( chunk_counter < total_chunks && !found ) {
+    while( chunk_counter < total_chunks && !(bool)atomic_load(&found) ) {
         pthread_cond_wait(&finshed_cond, &chunk_counter_lock);
     }
     pthread_mutex_unlock(&chunk_counter_lock);
-
+    // Wake workers to exit when done
     pthread_cond_broadcast(&qnot_empty);
     pthread_cond_broadcast(&qnot_full);
 
@@ -164,10 +172,15 @@ int main(int argc, char *argv[]) {
         printf("No factor found in range.\n");
 
     // Write output to file
-    FILE *fp = fopen("output.txt", "w");
+    FILE *fp = fopen("output.txt", "a");
     if (fp != NULL) {
         if (factor != 0) {
             fprintf(fp, "Found factor: p=%lu, q=%lu\n", factor, n / factor);
+            if( isPrime(factor) && isPrime(n / factor) ) {
+                fprintf(fp, "Both factors are prime.\n");
+            } else {
+                fprintf(fp, "not both factors are prime.\n");
+            }
         }
         else {
             fprintf(fp, "No factor found in range.\n");

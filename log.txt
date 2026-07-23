@@ -1,3 +1,0 @@
-Starting thread 0
-Time taken: 0.003875 seconds
-Found factor: p=1000003, q=1000033

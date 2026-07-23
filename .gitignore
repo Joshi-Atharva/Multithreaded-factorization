@@ -1,2 +1,20 @@
-*\.pdf
-rsa_factor # executable
+# Internal reference files
+references/*
+
+# Executables
+rsa_factor
+test_runner
+*.exe
+
+# Object & Build Artifacts
+*.o
+
+# Program Outputs & Logs
+output.txt
+log.txt
+
+# Editor / OS temporary files
+*.swp
+*~
+.DS_Store
+Thread-pooled-Integer-Factorization-Engine.code-workspace

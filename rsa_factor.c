@@ -7,12 +7,13 @@
 #include <stdatomic.h>
 #include <time.h>
 #include <string.h>
+
 typedef struct {
     uint64_t start;
     uint64_t end;
 } chunk_t;
 
-/*************** Bounded Buffer ***************/
+
 chunk_t *queue;
 int qcap, qsize = 0, qhead = 0, qtail = 0;
 
@@ -22,18 +23,31 @@ pthread_cond_t qnot_empty = PTHREAD_COND_INITIALIZER;
 pthread_cond_t qnot_full  = PTHREAD_COND_INITIALIZER;
 pthread_cond_t finshed_cond = PTHREAD_COND_INITIALIZER;
 
-/*************** Shared State ***************/
-volatile bool found = false;     // early stop flag
+
+bool found = false;     // early stop flag
 uint64_t n, factor = 0;
 uint64_t chunk_counter = 0;
 uint64_t total_chunks = 0;
-/*************** Queue Operations ***************/
+
+// reader-writer-like paradigm on found : only one writer or multiple readers
+void set_found() {
+    pthread_mutex_lock(&qlock);
+
+    found = true;
+
+    // wake up all sleeping workers
+    pthread_cond_broadcast(&qnot_full);
+    pthread_cond_broadcast(&qnot_empty);
+
+    pthread_mutex_unlock(&qlock);
+}
+
 void enqueue(chunk_t c) {
     pthread_mutex_lock(&qlock);
-    while (qsize == qcap && !(bool)atomic_load(&found))
+    while (qsize == qcap && !found)
         pthread_cond_wait(&qnot_full, &qlock);
 
-    if ((bool)atomic_load(&found)) { pthread_mutex_unlock(&qlock); return; }
+    if (found) { pthread_mutex_unlock(&qlock); return; }
 
     queue[qtail].start = c.start; queue[qtail].end = c.end;
     qtail = (qtail + 1) % qcap;
@@ -45,10 +59,10 @@ void enqueue(chunk_t c) {
 
 bool dequeue(chunk_t *out) {
     pthread_mutex_lock(&qlock);
-    while (qsize == 0 && !(bool)atomic_load(&found))
+    while (qsize == 0 && !found)
         pthread_cond_wait(&qnot_empty, &qlock);
 
-    if ((bool)atomic_load(&found) && qsize == 0) {
+    if (found && qsize == 0) {
         pthread_mutex_unlock(&qlock);
         return false;
     }
@@ -62,21 +76,20 @@ bool dequeue(chunk_t *out) {
     return true;
 }
 
-/*************** Worker Thread ***************/
 void *worker(void *arg) {
     // printf("Thread %lu started\n", pthread_self()); // debug print
-    while (!(bool)atomic_load(&found)) {
+    while (!found) {
         // printf("Thread %lu waiting for chunk\n", pthread_self()); // debug print
         chunk_t c;
         if (!dequeue(&c)) break; // queue empty & found set
 
         // printf("Thread %lu processing chunk: [%lu, %lu], found = %d\n", pthread_self(), c.start, c.end, found); // debug print
         
-        for (uint64_t x = c.start; x <= c.end && !(bool)atomic_load(&found); x++) {
+        for (uint64_t x = c.start; x <= c.end && !found; x++) {
             // printf("Thread %lu checking %lu\n", pthread_self(), x); // debug print
             if (n % x == 0) {
                 factor = x;
-                found = true;
+                set_found();
                 // pthread_cond_broadcast(&qnot_empty);
                 // pthread_cond_broadcast(&qnot_full);
                 pthread_mutex_lock(&chunk_counter_lock);
@@ -104,7 +117,7 @@ bool isPrime(uint64_t num) {
     }
     return true;
 }
-/*************** Main ***************/
+
 int main(int argc, char *argv[]) {
     if (argc < 9) {
         printf("Usage: ./rsa -n <num> -w <workers> -q <queue cap> -c <chunk size>\n");
@@ -145,7 +158,7 @@ int main(int argc, char *argv[]) {
 
 
     pthread_mutex_lock(&chunk_counter_lock);
-    while( chunk_counter < total_chunks && !(bool)atomic_load(&found) ) {
+    while( chunk_counter < total_chunks && !found ) {
         pthread_cond_wait(&finshed_cond, &chunk_counter_lock);
     }
     pthread_mutex_unlock(&chunk_counter_lock);
